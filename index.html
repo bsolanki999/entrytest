@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RxProficiency Tester</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700&family=Noto+Serif:ital,wght@0,400;0,700;1,400&family=Roboto+Mono:wght@400;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin:0; padding:0; height:100%; overflow:hidden; font-family:'Inter',sans-serif; font-size:14px; background:#f1f5f9; }
+
+    /* ── SCROLLBAR ── */
+    .sb::-webkit-scrollbar{width:4px} .sb::-webkit-scrollbar-track{background:transparent} .sb::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px}
+
+    /* ── ANIMATIONS ── */
+    @keyframes flash{0%,100%{opacity:1}50%{opacity:.8}} .flash{animation:flash 1s ease infinite}
+    @keyframes ring{0%,100%{transform:rotate(0)}25%{transform:rotate(6deg)}75%{transform:rotate(-6deg)}} .ring{animation:ring .5s ease-in-out infinite}
+    @keyframes up{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}} .up{animation:up .14s ease-out}
+
+    /* ── RX PAPER ── */
+    .rx-paper { background:linear-gradient(160deg,#fefce8 0%,#fef5c3 100%); height:100%; display:flex; flex-direction:column; }
+    .rx-wm { position:absolute; bottom:10px; right:14px; font-size:130px; font-weight:900; color:rgba(0,0,0,.035); font-family:'Noto Serif',serif; pointer-events:none; user-select:none; line-height:1; }
+
+    /* ── FORM ELEMENTS ── */
+    .lbl { display:block; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:#64748b; margin-bottom:3px; white-space:nowrap; }
+    .inp {
+      width:100%; font-family:'Roboto Mono',monospace; font-size:13.5px;
+      padding:6px 9px; border:1.5px solid #dde3ed; border-radius:6px;
+      background:#fff; color:#0f172a; outline:none; height:36px;
+      transition:border-color .12s, box-shadow .12s;
+    }
+    .inp:focus { border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,.1); }
+    .inp:disabled { background:#f8fafc; color:#94a3b8; }
+    .ta {
+      width:100%; font-family:'Roboto Mono',monospace; font-size:13.5px;
+      padding:8px 10px; border:1.5px solid #dde3ed; border-radius:6px;
+      background:#fff; color:#0f172a; outline:none; resize:none; line-height:1.65;
+      transition:border-color .12s, box-shadow .12s;
+    }
+    .ta:focus { border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,.1); }
+
+    .sbtn {
+      background:#4f46e5; color:#fff; font-weight:700; font-size:12.5px;
+      padding:0 13px; height:36px; border-radius:6px; border:none; cursor:pointer;
+      display:flex; align-items:center; gap:5px; white-space:nowrap;
+      transition:background .12s, transform .1s; flex-shrink:0;
+    }
+    .sbtn:hover { background:#4338ca; transform:translateY(-1px); }
+
+    /* ── CONFIRMED ROW ── */
+    .crow {
+      display:flex; align-items:center; justify-content:space-between;
+      background:#f0fdf4; border:1.5px solid #86efac; border-radius:7px;
+      padding:7px 12px; gap:12px;
+    }
+    .cdata { display:flex; flex-wrap:wrap; gap:0 20px; font-size:13px; line-height:1.6; }
+    .clbl { font-weight:700; color:#15803d; font-size:11px; margin-right:3px; }
+    .chbtn { font-size:11.5px; font-weight:700; color:#15803d; background:none; border:none; cursor:pointer; display:flex; align-items:center; gap:3px; white-space:nowrap; flex-shrink:0; }
+    .chbtn:hover { text-decoration:underline; }
+
+    /* ── DROPDOWN ── */
+    .ddw {
+      position:absolute; top:calc(100% + 3px); left:0; right:0;
+      background:#fff; border:1.5px solid #c7d2fe; border-radius:8px;
+      box-shadow:0 8px 24px rgba(99,102,241,.14); z-index:300;
+      max-height:210px; overflow-y:auto;
+    }
+    .ddw table { width:100%; font-size:12.5px; border-collapse:collapse; }
+    .ddw thead tr { background:#eef2ff; position:sticky; top:0; }
+    .ddw thead th { padding:6px 10px; font-weight:700; color:#4338ca; text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; }
+    .ddw tbody tr { border-top:1px solid #f1f5f9; cursor:pointer; transition:background .08s; }
+    .ddw tbody tr:hover { background:#f0f9ff; }
+    .ddw tbody tr.sel { background:#e0e7ff; }
+    .ddw td { padding:7px 10px; color:#1e293b; }
+
+    /* ── SECTION DIVIDER ── */
+    .sdiv { height:1px; background:#f1f5f9; margin:0; }
+
+    /* ── SECTION HEADER ── */
+    .shdr { display:flex; align-items:center; gap:7px; margin-bottom:9px; }
+    .stitle { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.1em; color:#94a3b8; }
+
+    /* ── SUBMIT FOOTER ── */
+    .sfooter { border-top:1px solid #e2e8f0; background:#fff; padding:10px 20px; display:flex; justify-content:flex-end; align-items:center; flex-shrink:0; }
+    .subm {
+      background:linear-gradient(135deg,#059669,#047857); color:#fff; font-weight:700;
+      font-size:14.5px; padding:11px 28px; border-radius:9px; border:none; cursor:pointer;
+      display:flex; align-items:center; gap:8px;
+      box-shadow:0 3px 10px rgba(5,150,105,.28); transition:all .18s;
+    }
+    .subm:hover { transform:translateY(-2px); box-shadow:0 5px 16px rgba(5,150,105,.38); }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-type="module">
+import React,{useState,useEffect,useRef,useMemo} from 'https://esm.sh/react@18.2.0';
+import {createRoot} from 'https://esm.sh/react-dom@18.2.0/client';
+import {Play,CheckCircle,AlertCircle,Clock,FileText,User,Pill,Activity,Stethoscope,ChevronRight,RotateCcw,ClipboardList,Phone,Car,MessageCircle,Volume2,Lock,Search,Edit2,Filter,Zap,Target} from 'https://esm.sh/lucide-react@0.263.1';
+
+// ── AUDIO ────────────────────────────────────────────────────────────────────
+let AC=null;
+const initAC=()=>{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();};
+const stopAC=()=>{if(AC&&AC.state==='running')AC.suspend();};
+const playContinuousSound=(type,dur)=>{
+  if(type==='question')return;if(!AC)initAC();if(AC.state==='suspended')AC.resume();
+  const now=AC.currentTime,mg=AC.createGain();mg.connect(AC.destination);
+  mg.gain.setValueAtTime(.5,now);mg.gain.setValueAtTime(.5,now+dur);mg.gain.exponentialRampToValueAtTime(.001,now+dur+.1);
+  if(type==='phone'){for(let s=0;s<dur;s+=3){const t=now+s;[440,480].forEach(f=>{const o=AC.createOscillator();o.type='triangle';o.frequency.setValueAtTime(f,t);o.connect(mg);o.start(t);o.stop(t+2);});}}
+  else if(type==='driveThru'){for(let s=0;s<dur;s+=2){const t=now+s;const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(600,t);o.connect(mg);o.start(t);o.stop(t+.6);const o2=AC.createOscillator();o2.type='sine';o2.frequency.setValueAtTime(450,t+.6);o2.connect(mg);o2.start(t+.6);o2.stop(t+1.8);}}
+};
+const playRetro=(dur)=>{
+  if(!AC)initAC();if(AC.state==='suspended')AC.resume();
+  const now=AC.currentTime,mg=AC.createGain();mg.connect(AC.destination);
+  mg.gain.setValueAtTime(.15,now);mg.gain.setValueAtTime(.15,now+dur-.5);mg.gain.linearRampToValueAtTime(0,now+dur);
+  const s=Math.floor(Math.random()*3),osc=AC.createOscillator();osc.connect(mg);osc.start(now);osc.stop(now+dur);
+  if(s===0){osc.type='square';let t=now;while(t<now+dur){osc.frequency.setValueAtTime([110,220,330,440,550,660,880][Math.floor(Math.random()*7)],t);t+=.1;}}
+  else if(s===1){osc.type='triangle';const lfo=AC.createOscillator();lfo.type='sine';lfo.frequency.value=8;const lg=AC.createGain();lg.gain.value=100;lfo.connect(lg);lg.connect(osc.frequency);lfo.start(now);lfo.stop(now+dur);osc.frequency.setValueAtTime(300,now);osc.frequency.linearRampToValueAtTime(600,now+dur/2);osc.frequency.linearRampToValueAtTime(200,now+dur);}
+  else{osc.type='sawtooth';let t=now;while(t<now+dur){osc.frequency.setValueAtTime(800,t);osc.frequency.exponentialRampToValueAtTime(100,t+.1);mg.gain.setValueAtTime(.15,t);mg.gain.setValueAtTime(0,t+.15);t+=.2+Math.random()*.3;}}
+};
+
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const DIST_POOL=[
+  {type:'phone',title:'INCOMING CALL',subtitle:"Dr. Smith's Office (Line 1)",button:'PLACE ON HOLD'},
+  {type:'phone',title:'INCOMING CALL',subtitle:"Memorial Hospital (Line 2)",button:'PLACE ON HOLD'},
+  {type:'phone',title:'INCOMING CALL',subtitle:"Insurance Auth (Line 3)",button:'PLACE ON HOLD'},
+  {type:'phone',title:'INCOMING CALL',subtitle:"Patient: John Doe (Line 1)",button:'PLACE ON HOLD'},
+  {type:'driveThru',title:'DRIVE-THRU ALERT',subtitle:"SENSOR ACTIVATED - LANE 1",button:"ACKNOWLEDGE",description:"Vehicle: Gold 1998 Toyota Camry. Driver: Elderly woman wearing giant sunglasses at night. Behavior: Trying to put her credit card into the pneumatic tube slot."},
+  {type:'driveThru',title:'DRIVE-THRU ALERT',subtitle:"SENSOR ACTIVATED - LANE 2",button:"ACKNOWLEDGE",description:"Vehicle: Beat-up Pickup Truck. Driver: Shirtless man with a parrot on his shoulder. Behavior: The parrot is squawking 'COPAY! COPAY!'"},
+  {type:'driveThru',title:'DRIVE-THRU ALERT',subtitle:"SENSOR ACTIVATED - PICKUP",button:"ACKNOWLEDGE",description:"Vehicle: Minivan packed with 8 screaming kids. Driver: Exhausted mother. Behavior: She just handed you a half-eaten nuggets box instead of her ID."},
+  {type:'question',title:'Customer Question',subtitle:'"Excuse me, where is the Tylenol?"',options:['Aisle 4','Aisle 9','Ask Pharmacist']},
+  {type:'question',title:'Customer Question',subtitle:'"Do you sell greeting cards?"',options:['Aisle 1','Aisle 2','No']},
+  {type:'question',title:'Customer Question',subtitle:'"Where is the restroom?"',options:['Back Left','Back Right','Key Required']},
+  {type:'question',title:'Customer Question',subtitle:'"Can I speak to the pharmacist?"',options:['One Moment','She is busy','Wait here']},
+  {type:'phone',title:'INCOMING CALL',subtitle:"Dr. Handwriting is Illegible",button:'PLACE ON HOLD'},
+  {type:'phone',title:'INCOMING CALL',subtitle:"ER Physician (Stat)",button:'PLACE ON HOLD'},
+  {type:'phone',title:'INCOMING CALL',subtitle:"Insurance: Prior Auth Denied",button:'PLACE ON HOLD'},
+  {type:'phone',title:'INCOMING CALL',subtitle:"Scam Likely",button:'PLACE ON HOLD'},
+  {type:'phone',title:'INCOMING CALL',subtitle:"DEA Diversion Unit",button:'PLACE ON HOLD'},
+  {type:'phone',title:'INCOMING CALL',subtitle:"Your Mom",button:'PLACE ON HOLD'},
+  {type:'driveThru',title:'DRIVE-THRU ALERT',subtitle:"LANE 1: 1980s Cadillac (Sleeping)",button:"ACKNOWLEDGE",description:"Vehicle: 1980s Cadillac. Driver: 95-year-old man. Behavior: He is asleep. He is definitely asleep."},
+  {type:'driveThru',title:'DRIVE-THRU ALERT',subtitle:"LANE 1: Tesla (Tech Bro)",button:"ACKNOWLEDGE",description:"Vehicle: Brand new Tesla. Driver: Tech bro in a vest. Behavior: Screaming because he can't figure out how to roll down the window."},
+  {type:'question',title:'Customer Question',subtitle:'"My doctor sent this 3 minutes ago, ready?"',options:['Stare blankly','Takes 15 min','Check the bin']},
+  {type:'question',title:'Customer Question',subtitle:'"Do you have anything for a... really bad rash?"',options:['Ew, no','Aisle 9','Call Pharmacist']},
+  {type:'question',title:'Customer Question',subtitle:'"Where is the bread?"',options:['This is a pharmacy','Aisle 12','Grocery next door']},
+];
+
+const SIG_T={oral:["1 {form} po qd","1 {form} po bid","1 {form} po tid","1 {form} po qam","1 {form} po hs","2 {forms} po hs","1-2 {forms} po q4-6h prn pain"],injectable:["10 units sq hs","20 units sq qam","Inject 15 units sq ac","Inject 5 units sq bid","Inject 30 units sq daily"],inhaled:["1 puff po q4h prn","2 puffs qid","1-2 puffs q4-6h prn wheezing","2 puffs po bid"],optic:["1 gtt ou bid","1 gtt os qd","1 gtt od qam","2 gtts ou hs","1 drop ou daily"],nasal:["1 spray en qd","2 sprays en bid","1 spray each nostril daily"],topical:["apply to affected area bid","apply top qd","apply thin layer bid"],otic:["4 gtts as bid x7d","3 gtts ad tid x5d","4 gtts au bid x10d"],taper:[]};
+
+const DRUGS=[
+  {name:"Lisinopril",strengths:["2.5","5","10","20","30","40"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Lisinopril/HCTZ",strengths:["10/12.5","20/12.5","20/25"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Levothyroxine",strengths:["25","50","75","88","100","112","125"],unit:"mcg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Atorvastatin",strengths:["10","20","40","80"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Metformin",strengths:["500","850","1000"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Metformin ER",strengths:["500","750"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Celecoxib",strengths:["50","100","200","400"],unit:"mg",form:"Cap",controlled:false,route:"oral",class:"oral"},
+  {name:"Amoxicillin",strengths:["250","500"],unit:"mg",form:"Cap",controlled:false,route:"oral",class:"oral"},
+  {name:"Amoxicillin",strengths:["500","875"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Gabapentin",strengths:["100","300","400"],unit:"mg",form:"Cap",controlled:false,route:"oral",class:"oral"},
+  {name:"Gabapentin",strengths:["600","800"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Omeprazole",strengths:["10","20","40"],unit:"mg",form:"Cap",controlled:false,route:"oral",class:"oral"},
+  {name:"Amlodipine",strengths:["2.5","5","10"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Amlodipine/Benazepril",strengths:["5/10","5/20","10/20","10/40"],unit:"mg",form:"Cap",controlled:false,route:"oral",class:"oral"},
+  {name:"Hydrocodone/Acetaminophen",strengths:["5/325","7.5/325","10/325"],unit:"mg",form:"Tab",controlled:true,route:"oral",class:"oral"},
+  {name:"Sertraline",strengths:["25","50","100"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Losartan",strengths:["25","50","100"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Losartan/HCTZ",strengths:["50/12.5","100/12.5","100/25"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Furosemide",strengths:["20","40","80"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Azithromycin",strengths:["250","500","600"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Acetaminophen/Codeine",strengths:["300/30","300/60"],unit:"mg",form:"Tab",controlled:true,route:"oral",class:"oral"},
+  {name:"Hydrochlorothiazide",strengths:["12.5","25","50"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Alprazolam",strengths:["0.25","0.5","1","2"],unit:"mg",form:"Tab",controlled:true,route:"oral",class:"oral"},
+  {name:"Cephalexin",strengths:["250","500","750"],unit:"mg",form:"Cap",controlled:false,route:"oral",class:"oral"},
+  {name:"Prednisone",strengths:["1","2.5","5","10","20"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Escitalopram",strengths:["5","10","20"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Montelukast",strengths:["10"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Clopidogrel",strengths:["75","300"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Pantoprazole",strengths:["20","40"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Zolpidem",strengths:["5","10"],unit:"mg",form:"Tab",controlled:true,route:"oral",class:"oral"},
+  {name:"Meloxicam",strengths:["7.5","15"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Clonazepam",strengths:["0.5","1","2"],unit:"mg",form:"Tab",controlled:true,route:"oral",class:"oral"},
+  {name:"Trazodone",strengths:["50","100","150","300"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Tramadol",strengths:["50"],unit:"mg",form:"Tab",controlled:true,route:"oral",class:"oral"},
+  {name:"Duloxetine",strengths:["20","30","60"],unit:"mg",form:"Cap",controlled:false,route:"oral",class:"oral"},
+  {name:"Rosuvastatin",strengths:["5","10","20","40"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Bupropion XL",strengths:["150","300"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Venlafaxine ER",strengths:["37.5","75","150"],unit:"mg",form:"Cap",controlled:false,route:"oral",class:"oral"},
+  {name:"Methylphenidate",strengths:["5","10","20"],unit:"mg",form:"Tab",controlled:true,route:"oral",class:"oral"},
+  {name:"Amphetamine/Dextroamphetamine",strengths:["5","10","15","20","30"],unit:"mg",form:"Tab",controlled:true,route:"oral",class:"oral"},
+  {name:"Macrobid",strengths:["100"],unit:"mg",form:"Cap",controlled:false,route:"oral",class:"oral"},
+  {name:"Doxycycline Hyclate",strengths:["50","100"],unit:"mg",form:"Cap",controlled:false,route:"oral",class:"oral"},
+  {name:"Oxycodone",strengths:["5","10","15","20","30"],unit:"mg",form:"Tab",controlled:true,route:"oral",class:"oral"},
+  {name:"Lorazepam",strengths:["0.5","1","2"],unit:"mg",form:"Tab",controlled:true,route:"oral",class:"oral"},
+  {name:"Cyclobenzaprine",strengths:["5","10"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Fluoxetine",strengths:["10","20","40"],unit:"mg",form:"Cap",controlled:false,route:"oral",class:"oral"},
+  {name:"Warfarin",strengths:["1","2","2.5","3","4","5","6","7.5","10"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Ciprofloxacin",strengths:["250","500","750"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Pregabalin",strengths:["25","50","75","100","150","200"],unit:"mg",form:"Cap",controlled:true,route:"oral",class:"oral"},
+  {name:"Allopurinol",strengths:["100","300"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Ondansetron",strengths:["4","8"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Diazepam",strengths:["2","5","10"],unit:"mg",form:"Tab",controlled:true,route:"oral",class:"oral"},
+  {name:"Valacyclovir",strengths:["500","1000"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"oral"},
+  {name:"Albuterol HFA",strengths:["90"],unit:"mcg",form:"Inhaler",controlled:false,route:"inhaled",class:"inhaler"},
+  {name:"Albuterol Sulfate",strengths:["2.5mg/3mL"],unit:"Sol",form:"Neb",controlled:false,route:"inhaled",class:"inhaler"},
+  {name:"Fluticasone Propionate",strengths:["50"],unit:"mcg",form:"Spray",controlled:false,route:"nasal",class:"inhaler"},
+  {name:"Insulin Glargine",strengths:["100"],unit:"units/mL",form:"Inj",controlled:false,route:"injectable",class:"insulin"},
+  {name:"Insulin Lispro",strengths:["100"],unit:"units/mL",form:"Inj",controlled:false,route:"injectable",class:"insulin"},
+  {name:"Insulin Aspart",strengths:["100"],unit:"units/mL",form:"Inj",controlled:false,route:"injectable",class:"insulin"},
+  {name:"Latanoprost",strengths:["0.005"],unit:"%",form:"Sol",controlled:false,route:"optic",class:"eye_drops"},
+  {name:"Timolol",strengths:["0.25","0.5"],unit:"%",form:"Sol",controlled:false,route:"optic",class:"eye_drops"},
+  {name:"Tobramycin",strengths:["0.3"],unit:"%",form:"Sol",controlled:false,route:"optic",class:"eye_drops"},
+  {name:"Ciprofloxacin/Dexamethasone",strengths:["0.3/0.1"],unit:"%",form:"Susp",controlled:false,route:"otic",class:"ear_drops"},
+  {name:"Ofloxacin Otic",strengths:["0.3"],unit:"%",form:"Sol",controlled:false,route:"otic",class:"ear_drops"},
+  {name:"Triamcinolone",strengths:["0.1","0.5"],unit:"%",form:"Cream",controlled:false,route:"topical",class:"topical"},
+  {name:"Mupirocin",strengths:["2"],unit:"%",form:"Oint",controlled:false,route:"topical",class:"topical"},
+  {name:"Hydrocortisone",strengths:["1","2.5"],unit:"%",form:"Cream",controlled:false,route:"topical",class:"topical"},
+  {name:"Prednisone",strengths:["5","10","20"],unit:"mg",form:"Tab",controlled:false,route:"oral",class:"taper"},
+];
+
+const FN=["James","Mary","John","Patricia","Robert","Jennifer","Michael","Linda","William","Elizabeth","David","Barbara","Richard","Susan","Joseph","Jessica","Thomas","Sarah","Charles","Karen"];
+const LN=["Smith","Johnson","Williams","Brown","Jones","Garcia","Miller","Davis","Rodriguez","Martinez","Hernandez","Lopez","Gonzalez","Wilson","Anderson","Thomas","Taylor","Moore"];
+const ST=["Maple","Oak","Pine","Cedar","Elm","Willow","Birch","Ash","Cherry","Poplar"];
+const STP=["St","Ave","Rd","Blvd","Ln","Dr","Ct","Pl","Way"];
+
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const rAddr=()=>`${Math.floor(Math.random()*999)+1} ${rnd(ST)} ${rnd(STP)}`;
+const rDOB=()=>`${String(Math.floor(Math.random()*12)+1).padStart(2,'0')}-${String(Math.floor(Math.random()*28)+1).padStart(2,'0')}-${1940+Math.floor(Math.random()*70)}`;
+const rDEA=l=>`B${l?l[0].toUpperCase():'A'}${Math.floor(Math.random()*10000000).toString().padStart(7,'0')}`;
+const gId=t=>{const f=rnd(FN),l=rnd(LN),a=rAddr(),n=t==='doctor'?`Dr. ${f} ${l}`:`${f} ${l}`;return t==='doctor'?{name:n,address:a,dea:rDEA(l)}:{name:n,address:a,dob:rDOB()};};
+const gDist=(o,t)=>{const list=[{...o,address:rAddr()}];if(t==='patient')list.push({...o,address:rAddr()});const p=o.name.split(' '),f=p[0],l=p[p.length-1];let sf=f+'e';if(f==='John')sf='Jon';if(f==='Sarah')sf='Sara';const sn=t==='doctor'?`Dr. ${sf} ${l}`:`${sf} ${l}`;if(t==='doctor'){list.push({name:sn,address:o.address,dea:rDEA(l)});list.push({...o,address:rAddr(),dea:rDEA(l)});}else list.push({name:sn,address:o.address,dob:o.dob});return list;};
+
+const norm=v=>v?v.toString().toLowerCase().replace(/[^a-z0-9]/g,''):'';
+const normN=v=>v?v.toString().toLowerCase().replace(/[^0-9.]/g,''):'';
+const fmtT=s=>`${Math.floor(s/60)}:${s%60<10?'0':''}${s%60}`;
+const lev=(a,b)=>{if(!a.length)return b.length;if(!b.length)return a.length;const m=[];for(let i=0;i<=b.length;i++)m[i]=[i];for(let j=0;j<=a.length;j++)m[0][j]=j;for(let i=1;i<=b.length;i++)for(let j=1;j<=a.length;j++)m[i][j]=b[i-1]===a[j-1]?m[i-1][j-1]:Math.min(m[i-1][j-1]+1,m[i][j-1]+1,m[i-1][j]+1);return m[b.length][a.length];};
+
+const Fi=({label,value,onChange,name,placeholder,disabled,style={},cRef,type='text',onKeyDown})=>(
+  <div style={{display:'flex',flexDirection:'column',...style}}>
+    <label className="lbl">{label}</label>
+    <input type={type} name={name} value={value} onChange={onChange} className="inp"
+      placeholder={placeholder} disabled={disabled} ref={cRef} onKeyDown={onKeyDown}
+      autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck="false"/>
+  </div>
+);
+
+function App(){
+  const [view,setView]=useState('welcome');
+  const [cfg,setCfg]=useState({count:5,drugClasses:{oral:true,eye_drops:false,ear_drops:false,insulin:false,inhaler:false,topical:false,taper:false},focusDrugs:{hydrocodone:false,albuterol_hfa:false,prednisone:false,albuterol_neb:false,tobramycin:false},visual:{enabled:false,types:{phone:true,driveThru:true,question:true},frequency:'30',maxCount:5,lockoutDuration:5},sound:{enabled:false,duration:10,frequency:'30'}});
+  const [uname,setUname]=useState(()=>localStorage.getItem('pte_un')||'');
+  useEffect(()=>{localStorage.setItem('pte_un',uname);},[uname]);
+
+  const [aD,setAD]=useState(null),[dQ,setDQ]=useState([]),[dLock,setDLock]=useState(false),[dT,setDT]=useState(0);
+  const [isPSet,setIsPSet]=useState(false),[pSC,setPSC]=useState({last:'',first:'',dob:''}),[showPS,setShowPS]=useState(false),[pSR,setPSR]=useState([]),[selP,setSelP]=useState(0);
+  const [isDSet,setIsDSet]=useState(false),[dSC,setDSC]=useState({last:'',first:''}),[showDS,setShowDS]=useState(false),[dSR,setDSR]=useState([]),[selD,setSelD]=useState(0);
+  const [isRxSet,setIsRxSet]=useState(false),[rxSC,setRxSC]=useState(''),[showRxS,setShowRxS]=useState(false),[rxSR,setRxSR]=useState([]),[selRx,setSelRx]=useState(0);
+  const [pDb,setPDb]=useState([]),[dDb,setDDb]=useState([]);
+  const [cases,setCases]=useState([]),[cIdx,setCIdx]=useState(0),[t0,setT0]=useState(0),[timer,setTimer]=useState(0),[iid,setIid]=useState(null);
+  const [fd,setFd]=useState({}),[log,setLog]=useState([]);
+
+  const qRef=useRef(),rxDateRef=useRef(),drLastRef=useRef(),rxRef=useRef(),pSLRef=useRef(),dSLRef=useRef(),rxSLRef=useRef(),pLastRef=useRef(),aDRef=useRef();
+
+  const FD=useMemo(()=>{const l=[];DRUGS.forEach(d=>d.strengths.forEach(s=>l.push({name:d.name,strength:s,unit:d.unit,form:d.form,label:`${d.name} ${s} ${d.unit} ${d.form}`,class:d.class})));return l;},[]);
+  const ifs={patientName:'',patientDob:'',patientAddress:'',doctorName:'',doctorAddress:'',dea:'',drugName:'',drugStrength:'',qty:'',refills:'',sig:'',rxDate:new Date().toISOString().split('T')[0]};
+
+  const genCase=()=>{
+    const patient=gId('patient'),doctor=gId('doctor');
+    let drug,strength,sig,cQty,refills;
+    const af=Object.keys(cfg.focusDrugs).filter(k=>cfg.focusDrugs[k]);
+    if(af.length>0){
+      const sel=af[Math.floor(Math.random()*af.length)];
+      if(sel==='hydrocodone'){drug=DRUGS.find(d=>d.name==="Hydrocodone/Acetaminophen");strength="5/325";sig="take 1 tablet every 4 hours as needed for pain for up to 7 days, Max daily amount: 6 tablets";cQty=42;refills=0;}
+      else if(sel==='albuterol_hfa'){drug=DRUGS.find(d=>d.name==="Albuterol HFA");strength="90";sig="Inhale 2 puffs by mouth every 4 to 6 hours as needed for shortness of breath";cQty=1;refills=Math.floor(Math.random()*3)+1;}
+      else if(sel==='albuterol_neb'){drug=DRUGS.find(d=>d.name==="Albuterol Sulfate");strength="2.5mg/3mL";sig="Inhale 1 vial via nebulizer every 4 to 6 hours as needed for wheezing";cQty=90;refills=Math.floor(Math.random()*3)+1;}
+      else if(sel==='tobramycin'){drug=DRUGS.find(d=>d.name==="Tobramycin");strength="0.3";sig="Instill 1 drop into the affected eye(s) every 4 hours for 7 days";cQty=5;refills=0;}
+      else if(sel==='prednisone'){drug=DRUGS.find(d=>d.name==="Prednisone"&&d.class==='taper');strength="20";refills=0;const dp=[2,3,4,5][Math.floor(Math.random()*4)],st=[4,3,5][Math.floor(Math.random()*3)];let pts=[],c=st,tot=0;while(c>0){pts.push(`take ${c} ${c===1?'tablet':'tablets'} daily for ${dp} days`);tot+=c*dp;c--;}pts.push("stop");sig=pts.join(", then ");cQty=tot;}
+    }else{
+      const av=DRUGS.filter(d=>cfg.drugClasses[d.class]);const pool=av.length?av:DRUGS.filter(d=>d.class==='oral');
+      drug=pool[Math.floor(Math.random()*pool.length)];strength=drug.strengths[Math.floor(Math.random()*drug.strengths.length)];
+      refills=drug.class==='taper'?0:(drug.controlled?0:[0,1,2,3,4,11][Math.floor(Math.random()*6)]);
+      if(drug.class==='taper'){const dp=[2,3,4,5][Math.floor(Math.random()*4)],st=[4,3][Math.floor(Math.random()*2)];let pts=[],c=st,tot=0;while(c>0){pts.push(`Take ${c} ${c===1?'tab':'tabs'} po qd for ${dp} days`);tot+=c*dp;c--;}pts.push("then stop");sig=pts.join(", ");cQty=tot;}
+      else{const tmpl=SIG_T[drug.route]||SIG_T['oral'];sig=tmpl[Math.floor(Math.random()*tmpl.length)];sig=sig.replace('{form}',(drug.form||'tab').toLowerCase()).replace('{forms}',(drug.form||'tab').toLowerCase()+'s');}
+    }
+    const qty=cQty||[30,60,90][Math.floor(Math.random()*3)];
+    const today=new Date(),off=Math.random()<.4?Math.floor(Math.random()*10)+1:0;
+    const d=new Date(today);d.setDate(today.getDate()-off);
+    return{patient,doctor,drug:{...drug,strength},qty,refills,sig,dateWrittenDisplay:d.toLocaleDateString(),dateWrittenIso:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,id:Math.random().toString(36).substr(2,9)};
+  };
+
+  const startTest=()=>{
+    const nc=Array(parseInt(cfg.count)).fill(null).map(genCase);
+    let pD=[],dD=[];nc.forEach(c=>{pD.push(c.patient);dD.push(c.doctor);pD.push(...gDist(c.patient,'patient'));dD.push(...gDist(c.doctor,'doctor'));});
+    for(let i=0;i<30;i++)pD.push(gId('patient'));for(let i=0;i<20;i++)dD.push(gId('doctor'));
+    pD.sort(()=>.5-Math.random());dD.sort(()=>.5-Math.random());setPDb(pD);setDDb(dD);
+    if(cfg.visual.enabled){const ak=Object.keys(cfg.visual.types).filter(k=>cfg.visual.types[k]);if(ak.length){const fp=DIST_POOL.filter(d=>ak.includes(d.type));const sh=[...fp].sort(()=>.5-Math.random());let q=[];while(q.length<cfg.visual.maxCount)q=q.concat(sh);setDQ(q.slice(0,cfg.visual.maxCount));}}else setDQ([]);
+    setCases(nc);setCIdx(0);setLog([]);setFd(ifs);setPSC({last:'',first:'',dob:''});setDSC({last:'',first:''});setRxSC('');setIsPSet(false);setIsDSet(false);setIsRxSet(false);
+    setView('test');setT0(Date.now());if(cfg.visual.enabled||cfg.sound.enabled)initAC();
+    const id=setInterval(()=>setTimer(t=>t+1),1000);setIid(id);
+  };
+
+  const submitCase=()=>{
+    const cc=cases[cIdx],disc=[];
+    const chk=(lb,u,c,n=false)=>{if((n?normN(String(u)):norm(String(u)))!==(n?normN(String(c)):norm(String(c))))disc.push({field:lb,user:u==null?"(Empty)":String(u),correct:String(c)});};
+    chk("Patient Name",fd.patientName,cc.patient.name);chk("Patient DOB",fd.patientDob,cc.patient.dob);chk("Patient Address",fd.patientAddress,cc.patient.address);
+    chk("Doctor Name",fd.doctorName,cc.doctor.name);chk("Date Written",fd.rxDate,cc.dateWrittenIso);
+    if(cc.drug.controlled)chk("DEA Number",fd.dea,cc.doctor.dea);
+    chk("Medication",fd.drugName,cc.drug.name);chk("Strength",fd.drugStrength,cc.drug.strength,true);chk("Quantity",fd.qty,cc.qty,true);chk("Refills",fd.refills,cc.refills,true);chk("Sig (Directions)",fd.sig,cc.sig);
+    const tot=cc.drug.controlled?11:10,score=((tot-disc.length)/tot)*100;
+    setLog(p=>[...p,{caseId:cc.id,score,discrepancies:disc}]);
+    if(cIdx<cases.length-1){setCIdx(p=>p+1);setFd(ifs);setPSC({last:'',first:'',dob:''});setDSC({last:'',first:''});setRxSC('');setIsPSet(false);setIsDSet(false);setIsRxSet(false);if(rxDateRef.current)setTimeout(()=>rxDateRef.current.focus(),100);}
+    else{clearInterval(iid);stopAC();setView('results');}
+  };
+
+  const reset=()=>{setView('welcome');setTimer(0);setLog([]);setCases([]);setAD(null);stopAC();};
+
+  useEffect(()=>{if(view!=='test'||!cfg.sound.enabled)return;const loop=()=>{const d=cfg.sound.frequency==='random'?Math.floor(Math.random()*15)+15:parseInt(cfg.sound.frequency);playRetro(parseInt(cfg.sound.duration));setTimeout(loop,(parseInt(cfg.sound.duration)+d)*1000);};const t=setTimeout(loop,5000);return()=>clearTimeout(t);},[view,cfg.sound]);
+  useEffect(()=>{if(view!=='test'||!cfg.visual.enabled||!dQ.length)return;let tid;const sched=()=>{const ms=(cfg.visual.frequency==='random'?(Math.floor(Math.random()*30)+15):parseInt(cfg.visual.frequency))*1000;tid=setTimeout(()=>{if(aDRef.current){sched();return;}setDQ(q=>{if(!q.length)return[];const nx=q[0];setAD(nx);aDRef.current=nx;if(nx.type!=='question')playContinuousSound(nx.type,parseInt(cfg.visual.lockoutDuration));return q.slice(1);});sched();},ms);};sched();return()=>clearTimeout(tid);},[view,cfg.visual]);
+  useEffect(()=>{if(aD){setShowPS(false);setShowDS(false);setShowRxS(false);const du=parseInt(cfg.visual.lockoutDuration);setDLock(true);setDT(du);const iv=setInterval(()=>setDT(p=>{if(p<=1){clearInterval(iv);setDLock(false);return 0;}return p-1;}),1000);return()=>clearInterval(iv);}else{setDLock(false);setDT(0);aDRef.current=null;}},[aD]);
+
+  const scrollIdx=(i,r)=>{if(r.current){const rows=r.current.querySelectorAll('tbody tr');if(rows[i])rows[i].scrollIntoView({block:'nearest',behavior:'smooth'});}};
+
+  const hPKD=e=>{if(e.key==='Enter'&&!showPS){e.preventDefault();xPS();return;}if(!showPS||!pSR.length)return;if(e.key==='ArrowDown'){e.preventDefault();setSelP(p=>{const n=(p+1)%pSR.length;scrollIdx(n,pSLRef);return n;});}else if(e.key==='ArrowUp'){e.preventDefault();setSelP(p=>{const n=(p-1+pSR.length)%pSR.length;scrollIdx(n,pSLRef);return n;});}else if(e.key==='Enter'){e.preventDefault();selPat(pSR[selP]);}};
+  const hDKD=e=>{if(e.key==='Enter'&&!showDS){e.preventDefault();xDS();return;}if(!showDS||!dSR.length)return;if(e.key==='ArrowDown'){e.preventDefault();setSelD(p=>{const n=(p+1)%dSR.length;scrollIdx(n,dSLRef);return n;});}else if(e.key==='ArrowUp'){e.preventDefault();setSelD(p=>{const n=(p-1+dSR.length)%dSR.length;scrollIdx(n,dSLRef);return n;});}else if(e.key==='Enter'){e.preventDefault();selDoc(dSR[selD]);}};
+  const hRxKD=e=>{if(e.key==='Enter'&&!showRxS){e.preventDefault();xRxS();return;}if(!showRxS||!rxSR.length)return;if(e.key==='ArrowDown'){e.preventDefault();setSelRx(p=>{const n=(p+1)%rxSR.length;scrollIdx(n,rxSLRef);return n;});}else if(e.key==='ArrowUp'){e.preventDefault();setSelRx(p=>{const n=(p-1+rxSR.length)%rxSR.length;scrollIdx(n,rxSLRef);return n;});}else if(e.key==='Enter'){e.preventDefault();selRxF(rxSR[selRx]);}};
+
+  const hIC=e=>{const{name,value,type,checked}=e.target;if(name==='rxDate'&&value.length===10&&!isPSet&&pLastRef.current)setTimeout(()=>pLastRef.current.focus(),50);setFd(p=>({...p,[name]:type==='checkbox'?checked:value}));};
+  const hPSI=e=>{const{name,value}=e.target;let v=value;if(name==='dob'){const n=value.replace(/\D/g,'').slice(0,8);if(n.length>4)v=`${n.slice(0,2)}-${n.slice(2,4)}-${n.slice(4)}`;else if(n.length>2)v=`${n.slice(0,2)}-${n.slice(2)}`;else v=n;}setPSC(p=>({...p,[name]:v}));};
+
+  const xPS=()=>{const la=pSC.last.toLowerCase().trim(),fi=pSC.first.toLowerCase().trim(),db=pSC.dob.replace(/\D/g,'');let r=pDb.filter(p=>{const pt=p.name.split(' '),pL=pt[pt.length-1].toLowerCase(),pF=pt[0].toLowerCase(),pD=p.dob.replace(/\D/g,'');let mL=true,mF=true,mD=true;if(la)mL=pL.startsWith(la)||lev(pL,la)<=1;if(fi)mF=pF.startsWith(fi)||lev(pF,fi)<=1;if(db&&db.length)mD=pD===db;return mL&&mF&&mD;});if(r.length>0&&r.length<5)r.push({...r[0],address:rAddr()});r.sort(()=>.5-Math.random());setPSR(r);setShowPS(true);setSelP(0);};
+  const selPat=p=>{setFd(pr=>({...pr,patientName:p.name,patientDob:p.dob,patientAddress:p.address}));setShowPS(false);setIsPSet(true);if(drLastRef.current)setTimeout(()=>drLastRef.current.focus(),50);};
+  const xDS=()=>{const la=dSC.last.toLowerCase().trim(),fi=dSC.first.toLowerCase().trim();let r=dDb.filter(d=>{const pt=d.name.replace("Dr. ","").split(' '),dL=pt[pt.length-1].toLowerCase(),dF=pt[0].toLowerCase();let mL=true,mF=true;if(la)mL=dL.startsWith(la)||lev(dL,la)<=1;if(fi)mF=dF.startsWith(fi)||lev(dF,fi)<=1;return mL&&mF;});if(r.length>0&&r.length<5)r.push({...r[0],address:rAddr(),dea:rDEA(r[0].name.split(' ').pop())});r.sort(()=>.5-Math.random());setDSR(r);setShowDS(true);setSelD(0);};
+  const selDoc=d=>{setFd(p=>({...p,doctorName:d.name,doctorAddress:d.address,dea:d.dea}));setShowDS(false);setIsDSet(true);if(rxRef.current)setTimeout(()=>rxRef.current.focus(),50);};
+  const xRxS=()=>{const v=rxSC.toLowerCase().trim(),tk=v.split(/\s+/);if(!v){setRxSR([]);return;}const r=FD.filter(d=>{const ll=d.label.toLowerCase(),nl=d.name.toLowerCase();if(!nl.startsWith(tk[0]))return false;if(tk.length>1)return tk.slice(1).every(t=>ll.includes(t));return true;});setRxSR(r);setShowRxS(true);setSelRx(0);};
+  const selRxF=d=>{setFd(p=>({...p,drugName:d.name,drugStrength:d.strength}));setShowRxS(false);setIsRxSet(true);if(qRef.current)setTimeout(()=>qRef.current.focus(),50);};
+
+  const tDC=k=>setCfg(p=>({...p,drugClasses:{...p.drugClasses,[k]:!p.drugClasses[k]}}));
+  const tFD=k=>setCfg(p=>({...p,focusDrugs:{...p.focusDrugs,[k]:!p.focusDrugs[k]}}));
+  const tVT=k=>setCfg(p=>({...p,visual:{...p.visual,types:{...p.visual.types,[k]:!p.visual.types[k]}}}));
+
+  // ── WELCOME ──────────────────────────────────────────────────────────────────
+  if(view==='welcome') return(
+    <div style={{minHeight:'100vh',background:'linear-gradient(135deg,#0f172a,#1e293b)',display:'flex',alignItems:'center',justifyContent:'center',padding:20}}>
+      <div style={{width:'100%',maxWidth:700,background:'#1e293b',border:'1px solid #334155',borderRadius:16,overflow:'hidden',maxHeight:'96vh',overflowY:'auto'}} className="sb">
+        <div style={{background:'linear-gradient(135deg,#059669,#0891b2)',padding:'20px 24px',display:'flex',alignItems:'center',gap:12}}>
+          <div style={{background:'rgba(255,255,255,.15)',padding:9,borderRadius:10,display:'flex'}}><Activity color="#fff" size={20}/></div>
+          <div>
+            <h1 style={{margin:0,fontSize:20,fontWeight:800,color:'#fff'}}>RxProficiency Tester</h1>
+            <p style={{margin:0,fontSize:12,color:'rgba(255,255,255,.7)',marginTop:2}}>
+              <kbd style={{background:'rgba(255,255,255,.15)',color:'#fff',padding:'1px 5px',borderRadius:3,fontFamily:'monospace',fontSize:11}}>TAB</kbd> between fields &nbsp;·&nbsp;
+              <kbd style={{background:'rgba(255,255,255,.15)',color:'#fff',padding:'1px 5px',borderRadius:3,fontFamily:'monospace',fontSize:11}}>↑↓</kbd> + <kbd style={{background:'rgba(255,255,255,.15)',color:'#fff',padding:'1px 5px',borderRadius:3,fontFamily:'monospace',fontSize:11}}>↵</kbd> to select
+            </p>
+          </div>
+        </div>
+        <div style={{padding:20,display:'flex',flexDirection:'column',gap:16}}>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
+            <div>
+              <label className="lbl" style={{color:'#94a3b8',marginBottom:4}}>Candidate Name</label>
+              <div style={{position:'relative'}}>
+                <User style={{position:'absolute',left:9,top:'50%',transform:'translateY(-50%)',color:'#475569'}} size={14}/>
+                <input type="text" value={uname} onChange={e=>setUname(e.target.value)} placeholder="Full name" className="inp" style={{paddingLeft:30,background:'#0f172a',borderColor:'#334155',color:'#e2e8f0'}}/>
+              </div>
+            </div>
+            <div>
+              <label className="lbl" style={{color:'#94a3b8',marginBottom:4}}>Number of Cases</label>
+              <div style={{display:'flex',gap:6}}>
+                {[1,5,10,20].map(n=>(
+                  <button key={n} onClick={()=>setCfg({...cfg,count:n})} style={{flex:1,height:36,borderRadius:6,border:`1.5px solid ${cfg.count===n?'#059669':'#334155'}`,background:cfg.count===n?'#059669':'#0f172a',color:cfg.count===n?'#fff':'#94a3b8',fontWeight:700,fontSize:14,cursor:'pointer',transition:'all .15s'}}>
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div style={{background:'#0f172a',border:'1px solid #334155',borderRadius:10,overflow:'hidden'}}>
+            <div style={{padding:'9px 14px',borderBottom:'1px solid #334155',display:'flex',alignItems:'center',gap:7}}>
+              <Target size={13} color="#6366f1"/><span style={{fontSize:11,fontWeight:700,color:'#94a3b8',textTransform:'uppercase',letterSpacing:'.07em'}}>Focus Drugs</span>
+              <span style={{fontSize:11,color:'#475569',marginLeft:2}}>overrides drug classes</span>
+            </div>
+            <div style={{padding:12,display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+              {[['hydrocodone','Hydrocodone/APAP 5/325'],['albuterol_hfa','Albuterol HFA'],['prednisone','Prednisone 20mg (Taper)'],['albuterol_neb','Albuterol Nebulizer'],['tobramycin','Tobramycin Eye Drops']].map(([k,lb])=>(
+                <label key={k} style={{display:'flex',alignItems:'center',gap:7,fontSize:13,color:'#94a3b8',cursor:'pointer'}}>
+                  <input type="checkbox" checked={cfg.focusDrugs[k]} onChange={()=>tFD(k)} style={{accentColor:'#6366f1'}}/>{lb}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div style={{background:'#0f172a',border:'1px solid #334155',borderRadius:10,overflow:'hidden'}}>
+            <div style={{padding:'9px 14px',borderBottom:'1px solid #334155',display:'flex',alignItems:'center',gap:7}}>
+              <Filter size={13} color="#6366f1"/><span style={{fontSize:11,fontWeight:700,color:'#94a3b8',textTransform:'uppercase',letterSpacing:'.07em'}}>Drug Classes</span>
+            </div>
+            <div style={{padding:12,display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8}}>
+              {Object.keys(cfg.drugClasses).map(cls=>(
+                <label key={cls} style={{display:'flex',alignItems:'center',gap:7,fontSize:13,color:'#94a3b8',cursor:'pointer',textTransform:'capitalize'}}>
+                  <input type="checkbox" checked={cfg.drugClasses[cls]} onChange={()=>tDC(cls)} style={{accentColor:'#6366f1'}}/>{cls.replace('_',' ')}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <div style={{display:'flex',alignItems:'center',gap:7,marginBottom:10}}>
+              <Zap size={14} color="#f59e0b"/><span style={{fontSize:12,fontWeight:700,color:'#94a3b8',textTransform:'uppercase',letterSpacing:'.07em'}}>Distractions</span>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+              {[{key:'visual',ic:'#f59e0b',label:'Visual Interruptions',desc:'Full-screen popups block work',extra:(
+                <div style={{opacity:cfg.visual.enabled?1:.4,pointerEvents:cfg.visual.enabled?'auto':'none',marginTop:8,paddingTop:8,borderTop:'1px solid #334155'}}>
+                  <div style={{display:'flex',gap:12,marginBottom:8}}>
+                    {['phone','driveThru','question'].map(t=>(
+                      <label key={t} style={{display:'flex',alignItems:'center',gap:5,fontSize:12,color:'#94a3b8',cursor:'pointer'}}>
+                        <input type="checkbox" checked={cfg.visual.types[t]} onChange={()=>tVT(t)} style={{accentColor:'#f59e0b'}}/>{t==='driveThru'?'Drive-Thru':t}
+                      </label>
+                    ))}
+                  </div>
+                  <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+                    <div><label className="lbl" style={{color:'#475569'}}>Freq</label><select value={cfg.visual.frequency} onChange={e=>setCfg(p=>({...p,visual:{...p.visual,frequency:e.target.value}}))} className="inp" style={{height:32,fontSize:12,background:'#0f172a',color:'#94a3b8',borderColor:'#334155'}}><option value="30">30s</option><option value="random">Random</option></select></div>
+                    <div><label className="lbl" style={{color:'#475569'}}>Max</label><input type="number" value={cfg.visual.maxCount} onChange={e=>setCfg(p=>({...p,visual:{...p.visual,maxCount:parseInt(e.target.value)}}))} className="inp" style={{height:32,fontSize:12,background:'#0f172a',color:'#94a3b8',borderColor:'#334155'}}/></div>
+                    <div style={{gridColumn:'span 2'}}><label className="lbl" style={{color:'#475569'}}>Lockout</label><select value={cfg.visual.lockoutDuration} onChange={e=>setCfg(p=>({...p,visual:{...p.visual,lockoutDuration:parseInt(e.target.value)}}))} className="inp" style={{height:32,fontSize:12,background:'#0f172a',color:'#94a3b8',borderColor:'#334155'}}><option value="5">5s</option><option value="10">10s</option></select></div>
+                  </div>
+                </div>
+              )},{key:'sound',ic:'#8b5cf6',label:'Sound Distractions',desc:'Retro audio, no screen block',extra:(
+                <div style={{opacity:cfg.sound.enabled?1:.4,pointerEvents:cfg.sound.enabled?'auto':'none',marginTop:8,paddingTop:8,borderTop:'1px solid #334155',display:'flex',gap:8}}>
+                  <div style={{flex:1}}><label className="lbl" style={{color:'#475569'}}>Duration</label><select value={cfg.sound.duration} onChange={e=>setCfg(p=>({...p,sound:{...p.sound,duration:parseInt(e.target.value)}}))} className="inp" style={{height:32,fontSize:12,background:'#0f172a',color:'#94a3b8',borderColor:'#334155'}}>{[5,10,15,20,30].map(n=><option key={n} value={n}>{n}s</option>)}</select></div>
+                  <div style={{flex:1}}><label className="lbl" style={{color:'#475569'}}>Freq</label><select value={cfg.sound.frequency} onChange={e=>setCfg(p=>({...p,sound:{...p.sound,frequency:e.target.value}}))} className="inp" style={{height:32,fontSize:12,background:'#0f172a',color:'#94a3b8',borderColor:'#334155'}}><option value="15">15s</option><option value="30">30s</option><option value="random">Rand</option></select></div>
+                </div>
+              )}].map(({key,ic,label,desc,extra})=>(
+                <div key={key} style={{background:'#0f172a',border:`1.5px solid ${cfg[key].enabled?ic+'66':'#334155'}`,borderRadius:10,padding:12,transition:'all .2s'}}>
+                  <label style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer',marginBottom:4}}>
+                    <input type="checkbox" checked={cfg[key].enabled} onChange={e=>setCfg(p=>({...p,[key]:{...p[key],enabled:e.target.checked}}))} style={{accentColor:ic}}/>
+                    <span style={{fontWeight:700,fontSize:13,color:'#e2e8f0'}}>{label}</span>
+                  </label>
+                  <p style={{margin:0,fontSize:11,color:'#475569',paddingLeft:20}}>{desc}</p>
+                  {extra}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <button onClick={startTest} disabled={!uname.trim()} style={{width:'100%',padding:'13px 0',borderRadius:10,border:'none',background:uname.trim()?'linear-gradient(135deg,#059669,#0891b2)':'#1e293b',color:uname.trim()?'#fff':'#475569',fontWeight:700,fontSize:15,cursor:uname.trim()?'pointer':'not-allowed',display:'flex',alignItems:'center',justifyContent:'center',gap:10,boxShadow:uname.trim()?'0 4px 16px rgba(5,150,105,.35)':'none',transition:'all .2s'}}>
+            <Play size={17} fill="currentColor"/> Begin Assessment
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  // ── RESULTS ───────────────────────────────────────────────────────────────────
+  if(view==='results'){
+    const avg=(log.reduce((a,c)=>a+c.score,0)/log.length).toFixed(1),passed=avg>=90,avgT=(timer/cases.length).toFixed(1),nn=uname.toLowerCase().trim();
+    let title=passed?'HIRE RECOMMENDED':'BELOW THRESHOLD',msg=null;
+    if(nn==='allison'){title="ABSOLUTE TRASH";msg="Yo Allison, check it. You played yourself. This performance? Weak. I oughta beat yo ass for wasting my time. Even Enzo could run circles 'round you on the keys. Step ya game up.";}
+    else if(nn==='ashley'){title="EPIC FAIL";msg="Listen Ashley, let's be real. Not only are you the world's worst mom, but you absolutely suck at this technician job. It's embarrassing.";}
+    else if(nn==='bhavesh'){title="PHARMACY GOD";msg="Bhavesh, simply incredible. Effortless mastery. It's obvious why you won the Pharmacy Award of the Year.";}
+    return(
+      <div style={{minHeight:'100vh',background:'#f8fafc',overflowY:'auto',padding:'32px 20px'}}>
+        <div style={{maxWidth:820,margin:'0 auto'}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:24}}>
+            <div><h1 style={{margin:0,fontSize:24,fontWeight:800,color:'#0f172a'}}>Assessment Results</h1><p style={{margin:'3px 0 0',color:'#64748b',fontSize:14}}>{uname}</p></div>
+            <button onClick={reset} style={{display:'flex',alignItems:'center',gap:7,fontSize:13,fontWeight:600,color:'#6366f1',background:'#eef2ff',border:'none',borderRadius:8,padding:'8px 14px',cursor:'pointer'}}>
+              <RotateCcw size={14}/> New Assessment
+            </button>
+          </div>
+          {msg&&<div style={{marginBottom:20,padding:16,borderRadius:10,borderLeft:`4px solid ${passed?'#059669':'#ef4444'}`,background:'#fff',boxShadow:'0 1px 3px rgba(0,0,0,.06)',marginBottom:20}}>
+            <h2 style={{margin:'0 0 5px',fontSize:18,fontWeight:900,color:passed?'#059669':'#dc2626'}}>{title}</h2>
+            <p style={{margin:0,fontSize:14,color:'#334155',lineHeight:1.6}}>{msg}</p>
+          </div>}
+          {!msg&&<div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:12,marginBottom:20}}>
+            {[{lb:'Status',val:title,col:passed?'#059669':'#dc2626',bdr:passed?'#059669':'#ef4444'},{lb:'Accuracy',val:`${avg}%`,col:'#4338ca',bdr:'#6366f1'},{lb:'Avg Time/Case',val:`${avgT}s`,col:'#0369a1',bdr:'#0ea5e9'}].map((s,i)=>(
+              <div key={i} style={{background:'#fff',borderRadius:10,borderLeft:`4px solid ${s.bdr}`,padding:16,boxShadow:'0 1px 3px rgba(0,0,0,.05)'}}>
+                <div style={{fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'.07em',color:'#94a3b8',marginBottom:6}}>{s.lb}</div>
+                <div style={{fontSize:s.lb==='Status'?15:26,fontWeight:900,color:s.col,lineHeight:1}}>{s.val}</div>
+              </div>
+            ))}
+          </div>}
+          <h3 style={{margin:'0 0 10px',fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:'.07em',color:'#64748b',display:'flex',alignItems:'center',gap:7}}><ClipboardList size={14} color="#94a3b8"/> Discrepancy Manifest</h3>
+          <div style={{background:'#fff',borderRadius:10,border:'1px solid #e2e8f0',overflow:'hidden',boxShadow:'0 1px 3px rgba(0,0,0,.05)'}}>
+            {log.map((lg,idx)=>(
+              <div key={idx} style={{borderBottom:'1px solid #f1f5f9'}}>
+                <div style={{background:'#f8fafc',padding:'8px 16px',display:'flex',justifyContent:'space-between',alignItems:'center',borderBottom:'1px solid #f1f5f9'}}>
+                  <span style={{fontWeight:700,color:'#334155',fontSize:13}}>Case #{idx+1}</span>
+                  <span style={{padding:'2px 9px',borderRadius:99,fontSize:11,fontWeight:700,background:lg.score===100?'#dcfce7':'#fee2e2',color:lg.score===100?'#166534':'#991b1b'}}>{lg.score.toFixed(0)}%</span>
+                </div>
+                {lg.discrepancies.length===0?<div style={{padding:'10px 16px',color:'#059669',display:'flex',alignItems:'center',gap:7,fontSize:13}}><CheckCircle size={14}/> Perfect transcription</div>:
+                <table style={{width:'100%',fontSize:12.5,borderCollapse:'collapse'}}>
+                  <thead><tr style={{background:'#f8fafc'}}>
+                    <th style={{padding:'6px 16px',textAlign:'left',fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'.05em',color:'#94a3b8',width:'22%'}}>Field</th>
+                    <th style={{padding:'6px 16px',textAlign:'left',fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'.05em',color:'#ef4444',width:'39%'}}>Entry</th>
+                    <th style={{padding:'6px 16px',textAlign:'left',fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'.05em',color:'#059669',width:'39%'}}>Correct</th>
+                  </tr></thead>
+                  <tbody>{lg.discrepancies.map((d,i)=>(
+                    <tr key={i} style={{borderTop:'1px solid #f1f5f9'}}>
+                      <td style={{padding:'7px 16px',fontWeight:600,color:'#475569'}}>{d.field}</td>
+                      <td style={{padding:'7px 16px',fontFamily:'Roboto Mono,monospace',color:'#dc2626',background:'rgba(254,226,226,.4)'}}>{d.user}</td>
+                      <td style={{padding:'7px 16px',fontFamily:'Roboto Mono,monospace',color:'#059669',background:'rgba(220,252,231,.4)'}}>{d.correct}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── TEST VIEW ─────────────────────────────────────────────────────────────────
+  const cc=cases[cIdx];
+  const pct=Math.round((cIdx/cases.length)*100);
+
+  return(
+    <div style={{height:'100vh',width:'100vw',display:'flex',overflow:'hidden',position:'relative'}}>
+
+      {/* SOUND BADGE */}
+      {cfg.sound.enabled&&<div style={{position:'absolute',top:8,right:8,background:'#6d28d9',color:'#ede9fe',padding:'3px 9px',borderRadius:6,fontSize:10,zIndex:50,display:'flex',alignItems:'center',gap:5,pointerEvents:'none'}}>
+        <Volume2 size={10}/><span style={{fontFamily:'monospace'}}>RETRO ON</span>
+      </div>}
+
+      {/* DISTRACTIONS */}
+      {aD&&<div style={{position:'fixed',inset:0,zIndex:9999,display:'flex',alignItems:'center',justifyContent:'center',background:'rgba(15,23,42,.97)'}}>
+        {aD.type==='phone'&&<div style={{textAlign:'center',padding:32}}>
+          <div style={{background:'#ef4444',width:104,height:104,borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',margin:'0 auto 24px',boxShadow:'0 0 50px rgba(239,68,68,.5)'}} className="ring"><Phone color="white" size={48}/></div>
+          <div style={{fontSize:10,fontWeight:700,letterSpacing:'.25em',color:'#f87171',textTransform:'uppercase',marginBottom:6}}>{aD.title}</div>
+          <h2 style={{margin:'0 0 32px',fontSize:32,fontWeight:900,color:'#fff'}}>{aD.subtitle}</h2>
+          <button onClick={()=>!dLock&&setAD(null)} disabled={dLock} style={{fontWeight:700,padding:'16px 48px',borderRadius:14,fontSize:17,border:'none',cursor:dLock?'not-allowed':'pointer',background:dLock?'#334155':'#fff',color:dLock?'#64748b':'#0f172a'}}>
+            {dLock?`Wait ${dT}s…`:aD.button}
+          </button>
+        </div>}
+        {aD.type==='driveThru'&&<div style={{position:'absolute',inset:0,background:'#fbbf24',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:32,textAlign:'center'}} className="flash">
+          <div style={{color:'#1c1917',maxWidth:600}}>
+            <Car size={88} style={{margin:'0 auto 16px'}}/>
+            <h2 style={{margin:'0 0 8px',fontSize:44,fontWeight:900,letterSpacing:'-.02em'}}>{aD.title}</h2>
+            <p style={{margin:'0 0 14px',fontSize:18,fontWeight:700,textTransform:'uppercase',letterSpacing:'.05em'}}>{aD.subtitle}</p>
+            <div style={{background:'rgba(255,255,255,.25)',padding:18,borderRadius:14,marginBottom:20,fontSize:16,fontFamily:'Courier Prime,monospace',fontWeight:700,lineHeight:1.7}}>{aD.description}</div>
+            <button onClick={()=>!dLock&&setAD(null)} disabled={dLock} style={{fontWeight:700,padding:'14px 48px',borderRadius:99,fontSize:18,border:'4px solid #78350f',cursor:dLock?'not-allowed':'pointer',background:dLock?'#78350f':'#1c1917',color:dLock?'#92400e':'#fbbf24'}}>
+              {dLock?`Wait ${dT}s…`:aD.button}
+            </button>
+          </div>
+        </div>}
+        {aD.type==='question'&&<div style={{background:'#fff',padding:32,borderRadius:20,maxWidth:420,width:'calc(100%-32px)',textAlign:'center',border:'6px solid #1e1b4b'}}>
+          <div style={{background:'#e0e7ff',padding:18,borderRadius:'50%',display:'inline-flex',marginBottom:16}}><MessageCircle color="#4338ca" size={36}/></div>
+          <h4 style={{margin:'0 0 10px',fontSize:20,fontWeight:800,color:'#0f172a'}}>{aD.title}</h4>
+          <div style={{background:'#f8fafc',padding:16,borderRadius:12,fontSize:16,color:'#334155',fontStyle:'italic',marginBottom:16,borderLeft:'3px solid #6366f1',lineHeight:1.5}}>{aD.subtitle}</div>
+          {dLock&&<div style={{marginBottom:12,display:'flex',justifyContent:'center',alignItems:'center',gap:7,color:'#6366f1',fontWeight:700,fontSize:13}}><Lock size={14}/> Customer speaking… ({dT}s)</div>}
+          <div style={{display:'flex',flexDirection:'column',gap:9}}>
+            {aD.options.map((opt,i)=>(
+              <button key={i} disabled={dLock} onClick={()=>setAD(null)} style={{border:'1.5px solid',borderColor:dLock?'#f1f5f9':'#e2e8f0',padding:'12px 0',borderRadius:10,fontSize:15,fontWeight:700,cursor:dLock?'not-allowed':'pointer',background:dLock?'#f8fafc':'#f1f5f9',color:dLock?'#cbd5e1':'#334155'}}>{opt}</button>
+            ))}
+          </div>
+        </div>}
+      </div>}
+
+      {/* ── LEFT: PRESCRIPTION (36%) ── */}
+      <div style={{width:'36%',display:'flex',flexDirection:'column',borderRight:'1px solid #cbd5e1',boxShadow:'2px 0 8px rgba(0,0,0,.07)',zIndex:10}}>
+        {/* header strip */}
+        <div style={{background:'#1e293b',color:'#94a3b8',padding:'7px 14px',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
+          <div style={{display:'flex',alignItems:'center',gap:7}}><FileText size={13} color="#64748b"/><span style={{fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:'.1em'}}>Prescription</span></div>
+          {cc?.drug.controlled&&<span style={{background:'#7c2d12',color:'#fed7aa',fontSize:10,fontWeight:700,padding:'2px 8px',borderRadius:4,letterSpacing:'.05em'}}>⚠ CONTROLLED · DEA REQ.</span>}
+        </div>
+        {/* full-bleed paper */}
+        <div className="rx-paper sb" style={{flex:1,overflowY:'auto',padding:'18px 20px',position:'relative'}}>
+          <div className="rx-wm">℞</div>
+
+          {/* Prescriber */}
+          <div style={{borderBottom:'2px solid rgba(161,143,0,.35)',paddingBottom:12,marginBottom:14}}>
+            <div style={{display:'flex',justifyContent:'space-between',gap:8}}>
+              <div>
+                <div style={{fontFamily:'Noto Serif,serif',fontWeight:700,fontSize:16,color:'#1c1917',lineHeight:1.2}}>{cc?.doctor.name}, MD</div>
+                <div style={{fontFamily:'Noto Serif,serif',fontSize:12.5,color:'#57534e',marginTop:3}}>{cc?.doctor.address}</div>
+              </div>
+              <div style={{textAlign:'right',flexShrink:0}}>
+                <div style={{fontSize:9,fontWeight:700,textTransform:'uppercase',letterSpacing:'.07em',color:'#78716c'}}>Date Written</div>
+                <div style={{fontFamily:'Noto Serif,serif',fontWeight:700,fontSize:14,color:'#1c1917',marginTop:1}}>{cc?.dateWrittenDisplay}</div>
+              </div>
+            </div>
+            {cc?.drug.controlled&&<div style={{fontFamily:'Roboto Mono,monospace',fontSize:12,fontWeight:700,color:'#92400e',marginTop:6,background:'rgba(254,215,170,.4)',padding:'3px 8px',borderRadius:4,display:'inline-block'}}>DEA: {cc?.doctor.dea}</div>}
+          </div>
+
+          {/* Patient */}
+          <div style={{marginBottom:16}}>
+            {[['Name',cc?.patient.name],['Addr',cc?.patient.address],['DOB',cc?.patient.dob]].map(([lb,val])=>(
+              <div key={lb} style={{display:'flex',alignItems:'flex-start',borderBottom:'1px solid rgba(201,185,96,.3)',paddingBottom:5,marginBottom:6}}>
+                <span style={{fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'.06em',color:'#78716c',minWidth:38,paddingTop:1}}>{lb}</span>
+                <span style={{fontFamily:lb==='DOB'?'Roboto Mono,monospace':'Noto Serif,serif',fontSize:lb==='DOB'?13:14,color:'#1c1917',paddingLeft:8,lineHeight:1.3,flex:1}}>{val}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Drug */}
+          <div style={{display:'flex',alignItems:'flex-start',marginBottom:14}}>
+            <div style={{fontSize:38,fontFamily:'Noto Serif,serif',color:'#374151',lineHeight:1,marginRight:10,flexShrink:0,marginTop:2}}>℞</div>
+            <div style={{flex:1}}>
+              <div style={{fontFamily:'Roboto Mono,monospace',fontWeight:700,fontSize:16,color:'#1c1917',letterSpacing:'.01em'}}>{cc?.drug.name}</div>
+              <div style={{fontFamily:'Roboto Mono,monospace',fontSize:13.5,color:'#44403c',marginTop:2}}>{cc?.drug.strength} {cc?.drug.unit} · {cc?.drug.form}</div>
+            </div>
+          </div>
+
+          {/* Qty / Refills */}
+          <div style={{display:'flex',gap:28,marginBottom:14,paddingLeft:48}}>
+            {[['Dispense',`#${cc?.qty}`],['Refills',cc?.refills]].map(([lb,val])=>(
+              <div key={lb}>
+                <div style={{fontSize:9,fontWeight:700,textTransform:'uppercase',letterSpacing:'.06em',color:'#78716c'}}>{lb}</div>
+                <div style={{fontFamily:'Noto Serif,serif',fontWeight:700,fontSize:16,color:'#1c1917',marginTop:2}}>{val}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Sig */}
+          <div style={{paddingLeft:48,marginBottom:18}}>
+            <div style={{fontSize:9,fontWeight:700,textTransform:'uppercase',letterSpacing:'.08em',color:'#78716c',marginBottom:5}}>Sig</div>
+            <div style={{fontFamily:'Courier Prime,monospace',fontSize:14,lineHeight:1.75,color:'#1c1917'}}>{cc?.sig}</div>
+          </div>
+
+          {/* Sig line */}
+          <div style={{borderTop:'1px solid rgba(201,185,96,.5)',paddingTop:8}}>
+            <div style={{fontSize:11,color:'#a8a078',fontStyle:'italic',textAlign:'right',fontFamily:'Noto Serif,serif'}}>Prescriber Signature</div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── RIGHT: DATA ENTRY (64%) ── */}
+      <div style={{flex:1,display:'flex',flexDirection:'column',height:'100%',background:'#fff'}}>
+
+        {/* top bar */}
+        <div style={{background:'#1e293b',padding:'7px 16px',display:'flex',justifyContent:'space-between',alignItems:'center',flexShrink:0}}>
+          <div style={{display:'flex',alignItems:'center',gap:14}}>
+            <div style={{display:'flex',alignItems:'center',gap:7}}>
+              <div style={{width:24,height:24,background:'#6366f1',borderRadius:6,display:'flex',alignItems:'center',justifyContent:'center'}}>
+                <span style={{color:'#fff',fontWeight:800,fontSize:12}}>{cIdx+1}</span>
+              </div>
+              <span style={{fontSize:12,color:'#94a3b8'}}>of {cases.length}</span>
+            </div>
+            <div style={{width:1,height:14,background:'#334155'}}/>
+            <div style={{display:'flex',alignItems:'center',gap:5,color:'#94a3b8'}}>
+              <Clock size={13}/><span style={{fontFamily:'Roboto Mono,monospace',fontWeight:700,fontSize:13}}>{fmtT(timer)}</span>
+            </div>
+          </div>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            <div style={{width:120,background:'#334155',borderRadius:99,height:5,overflow:'hidden'}}>
+              <div style={{width:`${pct}%`,height:'100%',background:'#10b981',borderRadius:99,transition:'width .4s ease'}}/>
+            </div>
+            <span style={{fontSize:11,fontWeight:700,color:'#475569'}}>{pct}%</span>
+          </div>
+        </div>
+
+        {/* entry sections — flex column, sig fills remainder */}
+        <div style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
+
+          {/* ── PATIENT ── */}
+          <div style={{padding:'10px 16px',borderBottom:'1px solid #f1f5f9',flexShrink:0}}>
+            <div className="shdr">
+              <div style={{width:22,height:22,background:'#e0e7ff',borderRadius:5,display:'flex',alignItems:'center',justifyContent:'center'}}><User size={13} color="#4338ca"/></div>
+              <span className="stitle">Patient Demographics</span>
+            </div>
+            <div style={{display:'flex',gap:10,alignItems:'flex-end',marginBottom:isPSet?0:0}}>
+              <Fi label="Date Written" name="rxDate" value={fd.rxDate} onChange={hIC} type="date" cRef={rxDateRef} style={{width:140,flexShrink:0}}
+                onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();if(!isPSet&&pLastRef.current)pLastRef.current.focus();}}}/>
+              {!isPSet?(
+                <div style={{flex:1,display:'flex',gap:8,alignItems:'flex-end',position:'relative'}}>
+                  <Fi label="Last Name" name="last" value={pSC.last} onChange={hPSI} placeholder="Last" cRef={pLastRef} onKeyDown={hPKD} style={{flex:1}}/>
+                  <Fi label="First Name" name="first" value={pSC.first} onChange={hPSI} placeholder="First" onKeyDown={hPKD} style={{flex:1}}/>
+                  <Fi label="DOB" name="dob" value={pSC.dob} onChange={hPSI} placeholder="MM-DD-YYYY" onKeyDown={hPKD} style={{width:130,flexShrink:0}}/>
+                  <button onClick={xPS} className="sbtn" style={{marginBottom:0}}><Search size={13}/> Search</button>
+                  {showPS&&<div className="ddw up" ref={pSLRef} style={{left:0,right:0}}>
+                    {!pSR.length?<div style={{padding:12,textAlign:'center',color:'#94a3b8',fontSize:12,fontStyle:'italic'}}>No patients found</div>:
+                    <table><thead><tr><th>Name</th><th>DOB</th><th>Address</th></tr></thead>
+                      <tbody>{pSR.map((p,i)=><tr key={i} onClick={()=>selPat(p)} className={i===selP?'sel':''}>
+                        <td style={{fontWeight:700}}>{p.name}</td><td style={{fontFamily:'Roboto Mono,monospace'}}>{p.dob}</td><td style={{color:'#64748b'}}>{p.address}</td>
+                      </tr>)}</tbody>
+                    </table>}
+                  </div>}
+                </div>
+              ):(
+                <div className="crow" style={{flex:1}}>
+                  <div className="cdata">
+                    <div><span className="clbl">Patient:</span>{fd.patientName}</div>
+                    <div><span className="clbl">DOB:</span><span style={{fontFamily:'Roboto Mono,monospace'}}>{fd.patientDob}</span></div>
+                    <div><span className="clbl">Addr:</span>{fd.patientAddress}</div>
+                  </div>
+                  <button onClick={()=>setIsPSet(false)} className="chbtn"><Edit2 size={11}/> Change</button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* ── DOCTOR ── */}
+          <div style={{padding:'10px 16px',borderBottom:'1px solid #f1f5f9',flexShrink:0}}>
+            <div className="shdr">
+              <div style={{width:22,height:22,background:'#dbeafe',borderRadius:5,display:'flex',alignItems:'center',justifyContent:'center'}}><Stethoscope size={13} color="#1d4ed8"/></div>
+              <span className="stitle">Prescriber</span>
+              {cc?.drug.controlled&&<span style={{marginLeft:'auto',background:'#fef3c7',border:'1px solid #fcd34d',borderRadius:4,padding:'1px 7px',fontSize:10,fontWeight:700,color:'#92400e'}}>⚠ DEA Required</span>}
+            </div>
+            {!isDSet?(
+              <div style={{position:'relative'}}>
+                <div style={{display:'flex',gap:8,alignItems:'flex-end'}}>
+                  <Fi label="Last Name" name="last" value={dSC.last} onChange={e=>setDSC(p=>({...p,[e.target.name]:e.target.value}))} placeholder="Last" cRef={drLastRef} onKeyDown={hDKD} style={{flex:1}}/>
+                  <Fi label="First Name" name="first" value={dSC.first} onChange={e=>setDSC(p=>({...p,[e.target.name]:e.target.value}))} placeholder="First" onKeyDown={hDKD} style={{flex:1}}/>
+                  <button onClick={xDS} className="sbtn"><Search size={13}/> Search</button>
+                </div>
+                {showDS&&<div className="ddw up" ref={dSLRef}>
+                  {!dSR.length?<div style={{padding:12,textAlign:'center',color:'#94a3b8',fontSize:12,fontStyle:'italic'}}>No prescribers found</div>:
+                  <table><thead><tr><th>Name</th><th>Address</th><th>DEA</th></tr></thead>
+                    <tbody>{dSR.map((d,i)=><tr key={i} onClick={()=>selDoc(d)} className={i===selD?'sel':''}>
+                      <td style={{fontWeight:700}}>{d.name}</td><td style={{color:'#64748b'}}>{d.address}</td><td style={{fontFamily:'Roboto Mono,monospace',color:'#b45309'}}>{d.dea}</td>
+                    </tr>)}</tbody>
+                  </table>}
+                </div>}
+              </div>
+            ):(
+              <div className="crow">
+                <div className="cdata">
+                  <div><span className="clbl">Dr:</span>{fd.doctorName}</div>
+                  {cc?.drug.controlled&&<div><span className="clbl">DEA:</span><span style={{fontFamily:'Roboto Mono,monospace',color:'#b45309'}}>{fd.dea}</span></div>}
+                  <div><span className="clbl">Addr:</span>{fd.doctorAddress}</div>
+                </div>
+                <button onClick={()=>setIsDSet(false)} className="chbtn"><Edit2 size={11}/> Change</button>
+              </div>
+            )}
+          </div>
+
+          {/* ── MEDICATION ── */}
+          <div style={{padding:'10px 16px',borderBottom:'1px solid #f1f5f9',flexShrink:0}}>
+            <div className="shdr">
+              <div style={{width:22,height:22,background:'#d1fae5',borderRadius:5,display:'flex',alignItems:'center',justifyContent:'center'}}><Pill size={13} color="#059669"/></div>
+              <span className="stitle">Medication Order</span>
+            </div>
+            <div style={{display:'flex',gap:8,alignItems:'flex-end'}}>
+              {!isRxSet?(
+                <div style={{flex:1,position:'relative'}}>
+                  <div style={{display:'flex',gap:8,alignItems:'flex-end'}}>
+                    <Fi label="Drug Name" name="drugSearch" value={rxSC} onChange={e=>setRxSC(e.target.value)} placeholder="e.g. Lisinopril 10" cRef={rxRef} onKeyDown={hRxKD} style={{flex:1}}/>
+                    <button onClick={xRxS} className="sbtn"><Search size={13}/> Search</button>
+                  </div>
+                  {showRxS&&<div className="ddw up" ref={rxSLRef}>
+                    {!rxSR.length?<div style={{padding:12,textAlign:'center',color:'#94a3b8',fontSize:12,fontStyle:'italic'}}>No medications found</div>:
+                    <table><thead><tr><th>Medication</th><th>Strength</th><th>Form</th></tr></thead>
+                      <tbody>{rxSR.map((d,i)=><tr key={i} onClick={()=>selRxF(d)} className={i===selRx?'sel':''}>
+                        <td style={{fontWeight:700}}>{d.name}</td><td style={{fontFamily:'Roboto Mono,monospace'}}>{d.strength} {d.unit}</td><td style={{color:'#64748b'}}>{d.form}</td>
+                      </tr>)}</tbody>
+                    </table>}
+                  </div>}
+                </div>
+              ):(
+                <div className="crow" style={{flex:1}}>
+                  <div className="cdata">
+                    <div><span className="clbl">Drug:</span>{fd.drugName}</div>
+                    <div><span className="clbl">Strength:</span><span style={{fontFamily:'Roboto Mono,monospace'}}>{fd.drugStrength}</span></div>
+                  </div>
+                  <button onClick={()=>setIsRxSet(false)} className="chbtn"><Edit2 size={11}/> Change</button>
+                </div>
+              )}
+              <Fi label="Qty" name="qty" value={fd.qty} onChange={hIC} placeholder="30" cRef={qRef} style={{width:72,flexShrink:0}}/>
+              <Fi label="Refills" name="refills" value={fd.refills} onChange={hIC} placeholder="0" style={{width:72,flexShrink:0}}/>
+            </div>
+          </div>
+
+          {/* ── SIG — fills remaining space ── */}
+          <div style={{flex:1,padding:'10px 16px',display:'flex',flexDirection:'column',minHeight:0}}>
+            <div className="shdr">
+              <div style={{width:22,height:22,background:'#fef3c7',borderRadius:5,display:'flex',alignItems:'center',justifyContent:'center'}}>
+                <span style={{fontSize:13,fontWeight:900,color:'#b45309',fontFamily:'serif',lineHeight:1}}>℞</span>
+              </div>
+              <span className="stitle">Sig — Directions</span>
+              <span style={{marginLeft:'auto',fontSize:11,color:'#94a3b8',fontStyle:'italic'}}>Transcribe exactly as written</span>
+            </div>
+            <textarea name="sig" value={fd.sig} onChange={hIC} className="ta sb" style={{flex:1,minHeight:60}}
+              placeholder="e.g. 1 tab po qd · take 2 tablets daily for 5 days, then 1 tablet daily for 5 days, then stop"
+              autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck="false"/>
+          </div>
+
+        </div>
+
+        {/* ── FOOTER ── */}
+        <div className="sfooter">
+          <button onClick={submitCase} className="subm">
+            {cIdx<cases.length-1?'Submit & Next':'Submit & Finish'}<ChevronRight size={18}/>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
